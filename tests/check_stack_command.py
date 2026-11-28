@@ -53,7 +53,7 @@ def lock_pins(extra):
 LIB = importlib.metadata.distribution("domino-agui")
 FILES = [f for f in LIB.files or [] if not f.as_posix().startswith("..") and "__pycache__" not in f.parts]
 if "domino_agui/__init__.py" not in {f.as_posix() for f in FILES}:
-    sys.exit(f"FAIL the installed domino-agui has no files of its own (an editable install?): install it with pip install . ({LIB._path})")
+    sys.exit(f"FAIL the installed domino-agui has no files of its own (an editable install?): install it with pip install . ({LIB.locate_file('')})")
 WORK = Path(tempfile.mkdtemp(prefix="check-command-"))
 # The loop's module imports AsyncAnthropic and AsyncOpenAI: these stand-ins have them
 STUBS = {"loop": {"openai/__init__.py": "class AsyncOpenAI:\n    pass\n", "anthropic/__init__.py": "class AsyncAnthropic:\n    pass\n"}}
