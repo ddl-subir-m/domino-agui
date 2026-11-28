@@ -2,6 +2,29 @@
 
 The changes in each release of domino-agui. The versions follow [semantic versioning](https://semver.org).
 
+## 0.4.0
+
+A stack in one pip line: one extra for each framework.
+
+Added:
+
+- Three extras, `langgraph`, `crewai` and `loop`: `pip install "domino-agui[langgraph]==0.4.0"` installs the library with each package
+  of the framework's stack, each at one exact version. The pins are the packages of the Domino agent service's framework images of
+  0.3.0, with the library at 0.4.0. LangGraph and the loop are on Python 3.12, 3.13 and 3.14, and CrewAI on 3.12 and 3.13
+  (`ag-ui-crewai` allows no Python 3.14). A plain `pip install domino-agui` still brings no other package.
+- `domino_agui.stacks`: `PYTHONS`, the Python versions of each stack, and `pins(extra)`, the extra's exact pins in the installed
+  package's metadata. A ValueError names an unknown extra, and a requirement that isn't an exact pin with only the extra as marker.
+- The stacks' generator, `scripts/stacks.py`, and its locks in `stacks/`, one for each extra. It resolves each stack with uv for
+  x86_64 Linux on each Python version of the stack, stops when a Python version gives another lock, and writes the extras from the
+  locks. `scripts/stacks.py verify` fails when a package's extras differ from the locks.
+- Python 3.14 for the core.
+- The CI installs each extra on each Python version of its stack, and runs the generator again.
+
+Changed:
+
+- The README's install section: how to install a stack, and what a plain install gives. On Domino, the Environment of a framework
+  agent needs a stack: before, the README said that you don't install anything there.
+
 ## 0.3.0
 
 Helpers for an agent's own graph and for gateway calls from code, and a higher output limit.

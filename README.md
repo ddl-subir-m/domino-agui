@@ -18,17 +18,33 @@ It has three parts:
 pip install domino-agui
 ```
 
-Python 3.10 or newer. The core has no dependencies. A framework module imports its framework only when you import that module, so
-install the framework's packages too:
+Python 3.10 or newer. A plain install brings no other package: the core needs only the standard library. A framework module imports
+its framework only when you import that module.
 
-| Module | Its packages |
-|---|---|
-| `domino_agui.langgraph` | `langgraph`, `langchain-core`, `langchain-mcp-adapters`, `httpx`, and `langchain-openai` or `langchain-anthropic` for the model |
-| `domino_agui.crewai` | `crewai`, `ag-ui-crewai`, `litellm` |
-| `domino_agui.loop` | `openai`, `anthropic` |
+For a framework agent, install a stack. A stack is the library with each package of a framework, each at one exact version: the
+framework, its AG-UI bridge, the model SDKs and each package that they need. Name the framework's extra in the pip line:
 
-On Domino, you don't install anything: the platform's certified Environments have this library and the framework's packages, and
-they pin the framework versions.
+```
+pip install "domino-agui[langgraph]==0.4.0"
+```
+
+| Extra | Module | The stack | Python |
+|---|---|---|---|
+| `langgraph` | `domino_agui.langgraph` | LangGraph 1.2.16, `ag-ui-langgraph`, `langchain-openai`, `langchain-anthropic`, `langchain-mcp-adapters` | 3.12, 3.13, 3.14 |
+| `crewai` | `domino_agui.crewai` | CrewAI 1.15.28, `ag-ui-crewai`, `litellm` | 3.12, 3.13 |
+| `loop` | `domino_agui.loop` | the OpenAI and Anthropic SDKs | 3.12, 3.13, 3.14 |
+
+Each extra pins every package of its stack, so the same pip line gives the same packages on a laptop and on Domino. The pins change
+only with a new version of this library.
+
+On Domino, the Environment of a framework agent must have a stack: put the pip line in the Environment's Dockerfile. Before your
+agent's code runs, each Job checks the Environment's packages and Python against the stacks that the agent service accepts. A
+different framework, bridge, model SDK or helper library refuses the Job. A different other package of the stack is a warning.
+
+To use other versions of a framework's packages on a laptop, install the library with no extra and add the packages yourself:
+`langgraph`, `langchain-core`, `langchain-mcp-adapters`, `httpx` and `langchain-openai` or `langchain-anthropic` for
+`domino_agui.langgraph`; `crewai`, `ag-ui-crewai` and `litellm` for `domino_agui.crewai`; `openai` and `anthropic` for
+`domino_agui.loop`.
 
 ## Quick start: a ready-made agent
 
@@ -40,8 +56,8 @@ Add one file with one line to your project. The agent's entry point is the file,
 | CrewAI | `from domino_agui.crewai import build_flow` | `agent/flow.py:build_flow` |
 | The loop (Anthropic and OpenAI SDKs) | `from domino_agui.loop import handler` | `agent/handler.py:handler` |
 
-In the agent service, give the agent its framework (LangGraph, CrewAI or Domino AG-UI SDK for the loop), the entry point, and the
-certified Environment of the framework.
+In the agent service, give the agent its framework (LangGraph, CrewAI or Domino AG-UI SDK for the loop), the entry point, and an
+Environment that has the framework's stack.
 
 Each ready-made agent does the same things:
 
@@ -327,7 +343,8 @@ The run's rules:
 ## Versions
 
 The versions follow [semantic versioning](https://semver.org). The changes are in
-[CHANGELOG.md](https://github.com/ddl-subir-m/domino-agui/blob/main/CHANGELOG.md).
+[CHANGELOG.md](https://github.com/ddl-subir-m/domino-agui/blob/main/CHANGELOG.md). A stack has the library's version: the
+LangGraph stack 0.4.0 is `pip install "domino-agui[langgraph]==0.4.0"`, and its pins change only in a new version.
 
 ## Report a problem
 
@@ -343,8 +360,17 @@ pip install .
 python tests/check_domino_agui.py
 python tests/check_docstrings.py
 python tests/check_release_tag.py
+python tests/check_stacks.py
 python tests/check_text.py
 ```
+
+`check_stacks.py` has two slow parts, which need the network. `STACK_INSTALL=<extra>` builds the wheel, installs the extra into a new
+venv on Linux, and finds the stack's lock. `STACK_LOCK=1` runs the stacks' generator. The CI runs both.
+
+The extras' pins are the locks in `stacks/`, one for each extra. `scripts/stacks.py lock` makes them with uv: it resolves each stack
+for x86_64 Linux on each Python version of the stack, stops when a Python version gives another lock, and writes the extras in
+`pyproject.toml` from the locks. To change a stack, change its requirements in `scripts/stacks.py`, run the generator, and commit
+the locks and `pyproject.toml`.
 
 ## License
 
