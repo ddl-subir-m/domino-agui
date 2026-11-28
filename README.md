@@ -311,11 +311,15 @@ The platform sets these variables in the agent server's environment, in a Job:
 | `AGENT_MODEL_FORMAT` | The model's format: `anthropic` (Anthropic Messages), else `openai` (OpenAI chat completions, which OpenAI-compatible models speak too). |
 | `AGENT_SERVICE_URL` | The agent service. Its relay is MCP at `$AGENT_SERVICE_URL/mcp`: the agent-side tools. Not set outside a Job, so there are no agent-side tools on a laptop. |
 | `SESSION_TOKEN` | The relay's bearer token for this Job. |
-| `AGENT_FRAMEWORK` | The framework of the Environment. A framework module of another framework fails at its import, with an error that names the Environment to use. Not set on a laptop. |
 
 You can set one more variable in the Job's environment, for example as a project's environment variable: `AGENT_MAX_TOKENS`, the
 output limit of the ready-made agents' model calls, in tokens (`contract.MAX_TOKENS`, 16,000 when it isn't set). The sandbox keeps
 `AGENT_*` variables for the agent server. A value that isn't a whole number above 0 fails at the import, with an error that names it.
+
+`AGENT_FRAMEWORK` (`contract.FRAMEWORK_ENV`) is set only in an Environment built from a framework image that the agent service made
+before the stacks: an `ENV` line in its Dockerfile names the image's framework. There, a framework module of another framework fails
+at its import, with an error that names the Environment to use. An Environment built with a stack's pip line doesn't set it, and a
+laptop doesn't either, so no framework module checks it.
 
 The platform also sets each model SDK's base URL and key, so that each model call goes through the Job's model proxy and the model
 gateway. On a laptop, set `AGENT_MODEL`, `AGENT_MODEL_FORMAT` and your provider's key.
