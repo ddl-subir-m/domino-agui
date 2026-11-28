@@ -467,28 +467,31 @@ check("domino_agui imports, starts its server, converts, makes a relay client an
 check("import domino_agui imports no framework module (domino_agui.langgraph, .crewai, .loop)",
       p.returncode == 0 and not {"domino_agui.langgraph", "domino_agui.crewai", "domino_agui.loop"} & set(json.loads(out[1].replace("'", '"'))),
       out[1:2])
-# The 1-line entry point in another framework's image (here: no LangGraph at all) fails with an error that names the Environment to
-# use. The agent server shows the exception's message as its last line
+# The 1-line entry point on a Python that hasn't got the framework (here: no LangGraph at all) fails with an error that gives the
+# stack's pip line. The agent server shows the exception's message as its last line
 p = subprocess.run([sys.executable, "-I", "-S", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from domino_agui.langgraph import build_graph",
                     LIB], capture_output=True, text=True)
 last = (p.stderr.strip().splitlines() or [""])[-1]
-check("from domino_agui.langgraph import build_graph, with no LangGraph installed: an ImportError that names the agent-langgraph "
-      "Environment", p.returncode == 1 and last.startswith("ImportError: ") and "agent-langgraph Environment" in last, p.stderr[-500:])
+check("from domino_agui.langgraph import build_graph, with no LangGraph installed: an ImportError that gives the LangGraph stack's pip "
+      "line", p.returncode == 1 and last.startswith("ImportError: ")
+      and f'install its stack, pip install "domino-agui[langgraph]=={domino_agui.__version__}"' in last, p.stderr[-500:])
 p = subprocess.run([sys.executable, "-I", "-S", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from domino_agui.crewai import build_flow",
                     LIB], capture_output=True, text=True)
 last = (p.stderr.strip().splitlines() or [""])[-1]
-check("from domino_agui.crewai import build_flow, with no CrewAI installed: an ImportError that names CrewAI and the agent-crewai "
-      "Environment", p.returncode == 1 and last.startswith("ImportError: ") and "crewai" in last and "agent-crewai Environment" in last,
-      p.stderr[-500:])
+check("from domino_agui.crewai import build_flow, with no CrewAI installed: an ImportError that names CrewAI and gives the CrewAI "
+      "stack's pip line", p.returncode == 1 and last.startswith("ImportError: ") and "has no crewai" in last
+      and f'install its stack, pip install "domino-agui[crewai]=={domino_agui.__version__}"' in last, p.stderr[-500:])
 p = subprocess.run([sys.executable, "-I", "-S", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from domino_agui.loop import handler",
                     LIB], capture_output=True, text=True)
 last = (p.stderr.strip().splitlines() or [""])[-1]
-check("from domino_agui.loop import handler, with no model SDK installed: an ImportError that names the SDKs and the agent-domino-agui "
-      "Environment", p.returncode == 1 and last.startswith("ImportError: ") and "agent-domino-agui Environment" in last
+check("from domino_agui.loop import handler, with no model SDK installed: an ImportError that names the SDKs and gives the loop "
+      "stack's pip line", p.returncode == 1 and last.startswith("ImportError: ")
+      and f'install its stack, pip install "domino-agui[loop]=={domino_agui.__version__}"' in last
       and "openai" in last and "anthropic" in last, p.stderr[-500:])
-# ...and in another framework's image that has the packages (the loop's SDKs are in agent-langgraph and agent-crewai too): each image
-# says which framework it is for (AGENT_FRAMEWORK, an ENV line in its Dockerfile; the sandbox keeps AGENT_* variables), and a framework
-# module of another framework fails at its import, before it imports any package, with an error that names the Environment to use
+# ...and in another framework's image that has the packages (the loop's SDKs are in agent-langgraph and agent-crewai too): an image
+# that the agent service made before the stacks says which framework it is for (AGENT_FRAMEWORK, an ENV line in its Dockerfile; the
+# sandbox keeps AGENT_* variables), and a framework module of another framework fails at its import, before it imports any package,
+# with an error that names the Environment to use. An Environment built with a stack's pip line sets no AGENT_FRAMEWORK
 
 
 def import_in(framework, module, attr):
@@ -508,7 +511,7 @@ for module, attr, own, other in (("langgraph", "build_graph", "langgraph", "crew
           and f"agent-{other} Environment" in last, last)
 rc, last = import_in("domino-agui", "loop", "handler")
 check("...in its own framework's image (AGENT_FRAMEWORK=domino-agui), the import goes on to the SDKs (here: the ImportError that names "
-      "them)", rc == 1 and "openai" in last and "anthropic" in last and "agent-domino-agui Environment" in last, last)
+      "them)", rc == 1 and "openai" in last and "anthropic" in last and "pip install" in last, last)
 
 # --- the converters: AG-UI messages and tools to the request of each model format, and the model's answer back
 #     to library outputs. The expected values are written out as each API documents its format.

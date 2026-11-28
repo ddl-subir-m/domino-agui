@@ -34,12 +34,12 @@ tools are plain functions (def or async def, with type hints and a docstring). T
 aren't gateway tools, so the gateway doesn't decide or audit them. A name clash fails (contract.check_names).
 
 An author who owns the loop writes `async def handler(run)` on the core and these helpers: agent() shows how they fit. This module
-imports the model SDKs (openai and anthropic) when it is imported (the core doesn't), so it needs the agent-domino-agui Environment's
-packages. It calls no host at import.
+imports the model SDKs (openai and anthropic) when it is imported (the core doesn't), so it needs the packages of the loop's stack
+(the extra loop). It calls no host at import.
 """
 import inspect
 
-from . import contract, convert
+from . import __version__, contract, convert
 from .relay import ToolResult
 
 contract.require_framework(__name__, "domino-agui")   # in another framework's Environment: an ImportError that names this one
@@ -48,8 +48,8 @@ try:
     from anthropic import AsyncAnthropic
     from openai import AsyncOpenAI
 except ImportError as e:
-    raise ImportError(f"domino_agui.loop needs the model SDKs openai and anthropic, and this Python has no {e.name or e}: run the agent "
-                      "on the agent-domino-agui Environment") from None
+    raise ImportError(f"domino_agui.loop needs the model SDKs openai and anthropic, and this Python has no {e.name or e}: install its "
+                      f'stack, pip install "domino-agui[loop]=={__version__}"') from None
 
 __all__ = ["ASKED", "MAX_TOKENS", "Model", "agent", "agent_side_tools", "answered_question", "ask_human", "call_model", "call_tool",
            "handler", "model_client", "model_format", "system_prompt"]

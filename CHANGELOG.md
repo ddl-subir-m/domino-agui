@@ -14,16 +14,29 @@ Added:
   (`ag-ui-crewai` allows no Python 3.14). A plain `pip install domino-agui` still brings no other package.
 - `domino_agui.stacks`: `PYTHONS`, the Python versions of each stack, and `pins(extra)`, the extra's exact pins in the installed
   package's metadata. A ValueError names an unknown extra, and a requirement that isn't an exact pin with only the extra as marker.
+  `NAMED`, the named packages of each stack (the packages that the agent server's `GET /health` reports), and `MODULES`, the module of
+  each stack's framework.
+- The check command, `python -m domino_agui check <extra> [--strict]`: what a Job of the Domino agent service finds for the packages
+  of the Python that runs it. It compares the Python and each package of the stack with the installed ones, imports the framework's
+  module, and prints each difference with both versions and what a Job does: a named package refuses the Job, another package is a
+  warning. Exit code 1 for a difference that a Job refuses, or a module that doesn't import, else 0. With `--strict`, each difference
+  gives 1. It can't know which stacks a deployment accepts.
 - The stacks' generator, `scripts/stacks.py`, and its locks in `stacks/`, one for each extra. It resolves each stack with uv for
   x86_64 Linux on each Python version of the stack, stops when a Python version gives another lock, and writes the extras from the
   locks. `scripts/stacks.py verify` fails when a package's extras differ from the locks.
 - Python 3.14 for the core.
-- The CI installs each extra on each Python version of its stack, and runs the generator again.
+- The CI installs each extra on each Python version of its stack, runs the check command there with `--strict`, and runs the
+  generator again.
 
 Changed:
 
 - The README's install section: how to install a stack, and what a plain install gives. On Domino, the Environment of a framework
   agent needs a stack: before, the README said that you don't install anything there.
+- A framework module that can't import its framework gives the stack's pip line in its ImportError, not the name of an Environment.
+- `AGENT_FRAMEWORK`: the README and the docstrings say that an Environment built with a stack's pip line doesn't set it. Only a
+  framework image that the agent service made before the stacks sets it.
+- The release steps: the agent service's suite runs on each stack, on each of its Python versions, before the release is published,
+  and the agent service adds the version to its list after.
 
 ## 0.3.0
 

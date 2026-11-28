@@ -30,7 +30,7 @@ Own tools are plain functions (with type hints and a docstring) or LangChain too
 sandbox: they aren't gateway tools, so the gateway doesn't decide or audit them. A name clash fails (contract.check_names).
 
 An author who needs their own nodes builds a graph from these helpers: agent() shows how they fit. This module imports LangGraph when
-it is imported (the core doesn't), so it needs the agent-langgraph Environment's packages. It calls no host at import.
+it is imported (the core doesn't), so it needs the packages of the LangGraph stack (the extra langgraph). It calls no host at import.
 
 A graph of its own also has:
 - finish(text): a graph whose last node is not a model call gives the task's result with it (the run's last text, streamed);
@@ -42,7 +42,7 @@ import uuid
 from datetime import timedelta
 from typing import Annotated
 
-from . import contract, convert
+from . import __version__, contract, convert
 
 contract.require_framework(__name__, "langgraph")   # in another framework's Environment: an ImportError that names this one
 
@@ -60,8 +60,8 @@ try:   # LangGraph first, so that in another framework's image the error names i
     from langchain_core.utils.function_calling import convert_to_openai_tool
     from pydantic import BaseModel, ValidationError
 except ImportError as e:
-    raise ImportError(f"domino_agui.langgraph needs LangGraph and its packages, and this Python has no {e.name or e}: run the agent on "
-                      "the agent-langgraph Environment") from None
+    raise ImportError(f"domino_agui.langgraph needs LangGraph and its packages, and this Python has no {e.name or e}: install its "
+                      f'stack, pip install "domino-agui[langgraph]=={__version__}"') from None
 
 __all__ = ["CANCELLED", "Refused", "State", "Unusable", "agent", "ask_human", "build_graph", "chat_model", "client_side", "finish",
            "own_tool", "pending", "plain_context", "quiet", "relay_tools", "route", "structured", "system_prompt"]

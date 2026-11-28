@@ -50,7 +50,8 @@ jobs:
           exit "$failed"
 
   # Each extra on each Python version of its stack (domino_agui/stacks.py, PYTHONS; tests/check_stacks.py fails when this list differs):
-  # the check builds the wheel from the checkout, installs the extra into a new venv with the index, and finds the lock's set
+  # the check builds the wheel from the checkout, installs the extra into a new venv with the index, finds the lock's set, and runs
+  # python -m domino_agui check <extra> --strict in that venv
   stack:
     name: stack ${{ matrix.extra }} (Python ${{ matrix.python }})
     runs-on: ubuntu-latest

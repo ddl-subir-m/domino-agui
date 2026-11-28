@@ -41,6 +41,25 @@ On Domino, the Environment of a framework agent must have a stack: put the pip l
 agent's code runs, each Job checks the Environment's packages and Python against the stacks that the agent service accepts. A
 different framework, bridge, model SDK or helper library refuses the Job. A different other package of the stack is a warning.
 
+To see what a Job finds before any task runs, run the check command on the Environment's Python: on a laptop, in a workspace, or in
+the Dockerfile after the pip line.
+
+```
+pip install "domino-agui[langgraph]==0.4.0"
+python -m domino_agui check langgraph --strict
+```
+
+- It compares the Python's version with the stack's Python versions, and each package of the stack with the installed version.
+  Then it imports the framework's module (`domino_agui.langgraph`), so a framework or a bridge that doesn't import is found.
+- Each difference is one line with both versions and what a Job does. `REFUSED`: a named package differs (the framework, its AG-UI
+  bridge, the model SDKs or this library: `stacks.NAMED`), or the Python isn't one of the stack's. `WARNING`: another package of the
+  stack differs. A package that isn't installed counts as a different version. A package that the stack hasn't got isn't looked at.
+- The exit code is 1 for a line that a Job refuses, or a module that doesn't import, else 0. With `--strict`, a warning gives 1 too.
+- It checks this library's own stack. It can't know which stacks a deployment accepts: a Job also needs the agent service to accept
+  this version of the library, on that Python.
+- A Job runs its Python isolated (`python -I`). To leave out `PYTHONPATH` and your user's site-packages as a Job does, run
+  `python -I -m domino_agui check langgraph`.
+
 To use other versions of a framework's packages on a laptop, install the library with no extra and add the packages yourself:
 `langgraph`, `langchain-core`, `langchain-mcp-adapters`, `httpx` and `langchain-openai` or `langchain-anthropic` for
 `domino_agui.langgraph`; `crewai`, `ag-ui-crewai` and `litellm` for `domino_agui.crewai`; `openai` and `anthropic` for
@@ -311,11 +330,15 @@ The platform sets these variables in the agent server's environment, in a Job:
 | `AGENT_MODEL_FORMAT` | The model's format: `anthropic` (Anthropic Messages), else `openai` (OpenAI chat completions, which OpenAI-compatible models speak too). |
 | `AGENT_SERVICE_URL` | The agent service. Its relay is MCP at `$AGENT_SERVICE_URL/mcp`: the agent-side tools. Not set outside a Job, so there are no agent-side tools on a laptop. |
 | `SESSION_TOKEN` | The relay's bearer token for this Job. |
-| `AGENT_FRAMEWORK` | The framework of the Environment. A framework module of another framework fails at its import, with an error that names the Environment to use. Not set on a laptop. |
 
 You can set one more variable in the Job's environment, for example as a project's environment variable: `AGENT_MAX_TOKENS`, the
 output limit of the ready-made agents' model calls, in tokens (`contract.MAX_TOKENS`, 16,000 when it isn't set). The sandbox keeps
 `AGENT_*` variables for the agent server. A value that isn't a whole number above 0 fails at the import, with an error that names it.
+
+`AGENT_FRAMEWORK` (`contract.FRAMEWORK_ENV`) is set only in an Environment built from a framework image that the agent service made
+before the stacks: an `ENV` line in its Dockerfile names the image's framework. There, a framework module of another framework fails
+at its import, with an error that names the Environment to use. An Environment built with a stack's pip line doesn't set it, and a
+laptop doesn't either, so no framework module checks it.
 
 The platform also sets each model SDK's base URL and key, so that each model call goes through the Job's model proxy and the model
 gateway. On a laptop, set `AGENT_MODEL`, `AGENT_MODEL_FORMAT` and your provider's key.
@@ -361,11 +384,14 @@ python tests/check_domino_agui.py
 python tests/check_docstrings.py
 python tests/check_release_tag.py
 python tests/check_stacks.py
+python tests/check_stack_command.py
 python tests/check_text.py
 ```
 
 `check_stacks.py` has two slow parts, which need the network. `STACK_INSTALL=<extra>` builds the wheel, installs the extra into a new
-venv on Linux, and finds the stack's lock. `STACK_LOCK=1` runs the stacks' generator. The CI runs both.
+venv on Linux, finds the stack's lock, and runs `python -m domino_agui check <extra> --strict` in that venv. `STACK_LOCK=1` runs the
+stacks' generator. The CI runs both. `check_stack_command.py` runs the check command in new venvs that have the installed package and
+a written METADATA for each package of a stack, at its version or at another one.
 
 The extras' pins are the locks in `stacks/`, one for each extra. `scripts/stacks.py lock` makes them with uv: it resolves each stack
 for x86_64 Linux on each Python version of the stack, stops when a Python version gives another lock, and writes the extras in

@@ -32,12 +32,12 @@ functions (def or async def, with type hints and a docstring). They run here, in
 tools, so the gateway doesn't decide or audit them. A name clash fails (contract.check_names).
 
 An author who needs their own flow builds one from these helpers: agent() shows how they fit. This module imports CrewAI when it is
-imported (the core doesn't), so it needs the agent-crewai Environment's packages. It calls no host at import.
+imported (the core doesn't), so it needs the packages of the CrewAI stack (the extra crewai). It calls no host at import.
 """
 import dataclasses
 from typing import Optional
 
-from . import contract, convert
+from . import __version__, contract, convert
 from .relay import ToolResult
 
 contract.require_framework(__name__, "crewai")   # in another framework's Environment: an ImportError that names this one
@@ -49,8 +49,8 @@ try:   # CrewAI first, so that in another framework's image the error names it
     from crewai.llms.base_llm import BaseLLM
     from litellm import acompletion
 except ImportError as e:
-    raise ImportError(f"domino_agui.crewai needs CrewAI and its packages, and this Python has no {e.name or e}: run the agent on the "
-                      "agent-crewai Environment") from None
+    raise ImportError(f"domino_agui.crewai needs CrewAI and its packages, and this Python has no {e.name or e}: install its stack, "
+                      f'pip install "domino-agui[crewai]=={__version__}"') from None
 
 __all__ = ["QuestionProvider", "State", "agent", "answer", "build_flow", "client_side", "litellm_arguments", "model_messages", "model_name",
            "question", "question_from", "question_provider", "relay_call", "relay_tools"]
