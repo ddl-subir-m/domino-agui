@@ -155,7 +155,8 @@ try:
 except ValueError as e:
     check("PINS a requirement that isn't an exact pin is a ValueError that names it", "openai>=3.36.0" in str(e), str(e))
 check("PINS each stack names Python versions, 3.12 or newer",
-      set(stacks.PYTHONS) == {"langgraph", "crewai", "loop"} and all(v and all(p >= "3.12" for p in v) for v in stacks.PYTHONS.values()),
+      set(stacks.PYTHONS) == {"langgraph", "crewai", "loop"}
+      and all(v and all(tuple(map(int, p.split("."))) >= (3, 12) for p in v) for v in stacks.PYTHONS.values()),
       stacks.PYTHONS)
 
 # --- CI: the workflow installs each extra on each Python version of its stack, and runs the generator
