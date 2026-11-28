@@ -16,7 +16,8 @@ Two slow parts need the network, so they run only when asked:
     STACK_INSTALL=<extra>  INSTALL  builds the wheel from the checkout, installs the extra from it into a new venv of this Python with
                                     pip and the index, and finds the lock's set: each lock line at its version, domino-agui at the
                                     wheel's version, and nothing else. No package is built from source, and pip check finds nothing.
-                                    This Python must be one of the stack's
+                                    In the venv, python -m domino_agui check <extra> --strict exits 0: each package agrees, and the
+                                    framework's module imports. This Python must be one of the stack's
     STACK_LOCK=1           LOCK     the generator (scripts/stacks.py lock, with uv) makes the same locks and the same extras again, from
                                     a copy of the checkout. It gives the same lock on each Python version of each stack, and refuses a
                                     Python version where the lock is not the same or the stack does not resolve. lock --check fails
@@ -226,6 +227,12 @@ else:
     check("INSTALL no package was built from source: each one came as a wheel", not built, built)
     pip_check = subprocess.run([str(venv_python), "-m", "pip", "check"], capture_output=True, text=True)
     check("INSTALL pip check finds no broken requirement", pip_check.returncode == 0, pip_check.stdout + pip_check.stderr)
+    done = subprocess.run([str(venv_python), "-I", "-m", "domino_agui", "check", extra, "--strict"], capture_output=True, text=True,
+                          cwd=work, timeout=600)
+    out = done.stdout + done.stderr
+    check(f"INSTALL python -m domino_agui check {extra} --strict in the venv: exit 0, each package of the stack agrees, and "
+          f"{stacks.MODULES[extra]} imports", done.returncode == 0 and "Each package of the stack agrees." in out
+          and f"ok       import {stacks.MODULES[extra]}" in out, f"exit {done.returncode}: {out[-3000:]}")
     shutil.rmtree(work, ignore_errors=True)
 
 # --- LOCK (slow): the generator, in a copy of the checkout
