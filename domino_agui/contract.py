@@ -58,8 +58,9 @@ AT_LIMIT = ("The model's last answer stopped at its output limit, so it is not a
 # for an answer must be at least 60 s
 CONNECT_TIMEOUT, READ_TIMEOUT = 30, 300
 
-# The framework of the Environment this runs in: each framework image sets it (an ENV line in its Dockerfile), and the sandbox keeps
-# AGENT_* variables for the agent server. Not set on a laptop
+# The framework of the Environment this runs in, when its image sets it: the framework images that the agent service made before the
+# stacks have an ENV line for it in their Dockerfile, and the sandbox keeps AGENT_* variables for the agent server. An Environment
+# built with a stack's pip line doesn't set it, and a laptop doesn't either
 FRAMEWORK_ENV = "AGENT_FRAMEWORK"
 # The variable that sets MAX_TOKENS, in tokens (an AGENT_* variable, so the sandbox keeps it for the agent server)
 MAX_TOKENS_ENV = "AGENT_MAX_TOKENS"
@@ -98,8 +99,9 @@ _listed = None   # the relay's tools, listed once for each agent server, at the 
 
 
 def require_framework(module, framework):
-    """A framework module's first step, at its import: an ImportError, which names the Environment to use, when this is the Environment
-    of another framework (FRAMEWORK_ENV names it). Nothing when it is this framework's, or not set (a laptop)."""
+    """A framework module's first step, at its import: an ImportError, which names the Environment to use, when FRAMEWORK_ENV names
+    another framework (an image that the agent service made before the stacks sets it). Nothing when it names this framework, or isn't
+    set (an Environment built with a stack's pip line, or a laptop)."""
     here = os.environ.get(FRAMEWORK_ENV)
     if here and here != framework:
         raise ImportError(f"{module} is the ready-made agent for the {framework} framework, and this is the agent-{here} Environment: "

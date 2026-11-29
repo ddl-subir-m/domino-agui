@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.10", "3.11", "3.12", "3.13"]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -49,15 +49,78 @@ jobs:
           done
           exit "$failed"
 
-  # One status for the branch rule on main, whatever the Python versions are
+  # Each extra on each Python version of its stack (domino_agui/stacks.py, PYTHONS; tests/check_stacks.py fails when this list differs):
+  # the check builds the wheel from the checkout, installs the extra into a new venv with the index, finds the lock's set, and runs
+  # python -m domino_agui check <extra> --strict in that venv
+  stack:
+    name: stack ${{ matrix.extra }} (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {extra: langgraph, python: "3.12"}
+          - {extra: langgraph, python: "3.13"}
+          - {extra: langgraph, python: "3.14"}
+          - {extra: crewai, python: "3.12"}
+          - {extra: crewai, python: "3.13"}
+          - {extra: loop, python: "3.12"}
+          - {extra: loop, python: "3.13"}
+          - {extra: loop, python: "3.14"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build the wheel, and install it in a clean venv
+        run: |
+          python -m pip install build==1.6.1
+          python -m build --wheel
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --no-index --no-deps dist/*.whl
+      - name: Install the extra into a new venv, and find the lock's set
+        working-directory: ${{ runner.temp }}
+        env:
+          STACK_INSTALL: ${{ matrix.extra }}
+        run: '"$RUNNER_TEMP/venv/bin/python" "$GITHUB_WORKSPACE/tests/check_stacks.py"'
+
+  # The generator: it makes the same locks and extras again, on each Python version of each stack
+  locks:
+    name: locks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Build the wheel, install it in a clean venv, and install uv
+        run: |
+          python -m pip install build==1.6.1 uv==0.9.30
+          python -m build --wheel
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/python" -m pip install --no-index --no-deps dist/*.whl
+      - name: Run the generator
+        working-directory: ${{ runner.temp }}
+        env:
+          STACK_LOCK: 1
+        run: '"$RUNNER_TEMP/venv/bin/python" "$GITHUB_WORKSPACE/tests/check_stacks.py"'
+
+  # One status for the branch rule on main, whatever the Python versions and the stacks are
   ci-passed:
     name: CI passed
-    needs: check
+    needs: [check, stack, locks]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Every check job passed
         env:
-          RESULT: ${{ needs.check.result }}
-        run: test "$RESULT" = success
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do test "$result" = success; done
